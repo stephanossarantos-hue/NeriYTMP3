@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090810">
+  <meta name="description" content="Nerizps — convert direct video file links into MP3 audio.">
+  <title>Nerizps — Video to MP3</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" href="/" aria-label="Nerizps home">
+      <span class="logo">N</span><span class="brand-name">Nerizps<span>.</span></span>
+    </a>
+    <nav><a href="#how">How it works</a><a href="#faq">FAQ</a><span class="nav-tag">MP3 CONVERTER</span></nav>
+  </div>
+</header>
+
+<main class="container">
+  <section class="hero">
+    <div class="eyebrow"><span class="pulse"></span> FAST · SIMPLE · PRIVATE</div>
+    <h1>Video to MP3<br><span>made simple.</span></h1>
+    <p class="lead">Paste a direct video link, choose your audio quality, and convert it into an MP3. No account or app install required.</p>
+
+    <section class="converter" aria-label="Video URL to MP3 converter">
+      <label class="field-label" for="videoUrl">Paste your video URL</label>
+      <div class="input-row">
+        <div class="input-wrap"><span class="link-icon">↗</span><input id="videoUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com/video.mp4"></div>
+        <button class="primary" id="convertBtn" type="button">Convert to MP3 <span>→</span></button>
+      </div>
+      <div class="input-hint"><span>Direct video-file links: MP4, WebM, MOV and more</span><span>MP3 · Up to 320 kbps</span></div>
+      <div class="options">
+        <div class="format">Output format <b>MP3</b></div>
+        <label class="quality" for="quality">Audio quality
+          <select id="quality">
+            <option value="128k">128 kbps · Smaller</option>
+            <option value="192k">192 kbps · Balanced</option>
+            <option value="256k">256 kbps · High</option>
+            <option value="320k" selected>320 kbps · Best</option>
+          </select>
+        </label>
+      </div>
+      <p class="notice"><span>ⓘ</span> This version converts direct video-file URLs, not YouTube pages or protected streams. Only convert media you own or have permission to use.</p>
+
+      <div class="status" id="status" hidden>
+        <div class="status-head"><span id="statusText">Preparing…</span><span id="percent">0%</span></div>
+        <div class="track"><div class="bar" id="bar"></div></div>
+        <p id="statusNote">Please keep this tab open while the conversion runs.</p>
+      </div>
+      <div class="error" id="error" role="alert" hidden></div>
+      <div class="result" id="result" hidden>
+        <div class="result-title">Your MP3 is ready.</div>
+        <p id="resultInfo">Conversion complete.</p>
+        <a class="download" id="download" href="#">Download MP3 ↓</a>
+      </div>
+    </section>
+
+    <div class="benefits">
+      <article><span>◈</span><b>Private processing</b><p>Your video is processed by your own server, not a public conversion service.</p></article>
+      <article><span>♫</span><b>Choose your bitrate</b><p>Pick 128, 192, 256 or 320 kbps for your preferred balance.</p></article>
+      <article><span>⌁</span><b>Responsive design</b><p>A clean converter experience on desktop, tablet and mobile.</p></article>
+    </div>
+  </section>
+
+  <section class="content-section" id="how">
+    <h2>How it works</h2><p class="section-lead">Three simple steps to get your audio file.</p>
+    <div class="steps">
+      <article><i>01</i><h3>Paste a direct video link</h3><p>Use a direct URL to a video file that is publicly accessible.</p></article>
+      <article><i>02</i><h3>Choose audio quality</h3><p>Select the MP3 bitrate that works best for your needs.</p></article>
+      <article><i>03</i><h3>Convert and download</h3><p>FFmpeg extracts the audio and prepares your MP3 download.</p></article>
+    </div>
+  </section>
+
+  <section class="content-section faq" id="faq">
+    <h2>Frequently asked questions</h2>
+    <details><summary>Can I paste any website or YouTube URL?</summary><p>No. This project accepts direct video-file URLs, not webpage links or platform streaming URLs. Platform integrations require their own authorized APIs and terms-compliant implementation.</p></details>
+    <details><summary>Why might a link fail?</summary><p>The URL may require a login, point to a webpage rather than a video file, or be blocked by the source. Try a direct link from a source that permits downloading.</p></details>
+    <details><summary>Do I need Java?</summary><p>No. You need Node.js 20 or newer to run the backend, plus FFmpeg installed on the server. Java is not required.</p></details>
+    <details><summary>Does this website upload files?</summary><p>This URL-based version downloads the direct video to the Node.js server temporarily, converts it, sends the MP3 back, and deletes its temporary files.</p></details>
+  </section>
+</main>
+<footer><div class="container footer-inner"><b>Nerizps.</b><span>© 2026 Nerizps · Use only content you have permission to convert.</span></div></footer>
+</body>
+</html>
