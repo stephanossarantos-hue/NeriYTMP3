@@ -1,15 +1,14 @@
 {
-  "name": "nerizps-ytmp3",
-  "version": "1.0.0",
+  "name": "neriytmp3",
+  "version": "1.1.0",
   "private": true,
-  "description": "Nerizps URL-to-MP3 converter website",
-  "main": "server/index.js",
+  "description": "NeriYTMP3 web interface and video-to-MP3 backend",
+  "main": "index.js",
   "scripts": {
-    "start": "node server/index.js",
-    "dev": "node --watch server/index.js"
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "check": "node --check index.js && node --check app.js"
   },
   "engines": { "node": ">=20" },
-  "dependencies": {
-    "express": "^4.21.2"
-  }
+  "dependencies": { "express": "^4.21.2" }
 }

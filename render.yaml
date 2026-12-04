@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: neriytmp3
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: ALLOWED_ORIGIN
+        value: https://stephanossarantos-hue.github.io

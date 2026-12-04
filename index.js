@@ -10,12 +10,30 @@ const net = require("node:net");
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const FFMPEG_PATH = process.env.FFMPEG_PATH || "ffmpeg";
+const YTDLP_PATH = process.env.YTDLP_PATH || "yt-dlp";
 const MAX_BYTES = 500 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
+const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "*";
+const ROOT = __dirname;
 
 app.disable("x-powered-by");
+app.use((req, res, next) => {
+  const origin = req.get("Origin");
+  if (ALLOWED_ORIGIN === "*" || (origin && origin === ALLOWED_ORIGIN)) {
+    res.setHeader("Access-Control-Allow-Origin", ALLOWED_ORIGIN === "*" ? "*" : ALLOWED_ORIGIN);
+  }
+  res.setHeader("Vary", "Origin");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
 app.use(express.json({ limit: "16kb" }));
-app.use(express.static(path.join(__dirname, "..", "public")));
+
+app.get("/", (_req, res) => res.sendFile(path.join(ROOT, "index.html")));
+app.get("/index.html", (_req, res) => res.sendFile(path.join(ROOT, "index.html")));
+app.get("/styles.css", (_req, res) => res.sendFile(path.join(ROOT, "styles.css")));
+app.get("/app.js", (_req, res) => res.sendFile(path.join(ROOT, "app.js")));
 
 function ipv4ToInt(ip) {
   return ip.split(".").reduce((n, part) => ((n << 8) | Number(part)) >>> 0, 0);
@@ -42,8 +60,6 @@ function isPublicIp(ip) {
       const mapped = lower.slice(7);
       if (net.isIP(mapped) === 4) return isPublicIp(mapped);
     }
-    // Permit globally routable 2000::/3 only; block loopback, link-local,
-    // unique-local, IPv4-compatible and documentation ranges.
     return lower.startsWith("2") || lower.startsWith("3");
   }
   return false;
@@ -68,21 +84,13 @@ async function assertPublicHost(hostname) {
 async function fetchVideo(urlString, destination) {
   let current = new URL(urlString);
   for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
-    if (!["http:", "https:"].includes(current.protocol)) {
-      throw new Error("Only HTTP and HTTPS video URLs are supported.");
-    }
-    if (current.username || current.password) {
-      throw new Error("URLs containing usernames or passwords are not accepted.");
-    }
+    if (!["http:", "https:"].includes(current.protocol)) throw new Error("Only HTTP and HTTPS video URLs are supported.");
+    if (current.username || current.password) throw new Error("URLs containing usernames or passwords are not accepted.");
     await assertPublicHost(current.hostname);
-
     const response = await fetch(current, {
-      method: "GET",
-      redirect: "manual",
-      signal: AbortSignal.timeout(90000),
-      headers: { "User-Agent": "NerizpsYTMP3/1.0", "Accept": "video/*,application/octet-stream;q=0.9,*/*;q=0.1" }
+      method: "GET", redirect: "manual", signal: AbortSignal.timeout(90000),
+      headers: { "User-Agent": "NeriYTMP3/1.0", Accept: "video/*,application/octet-stream;q=0.9,*/*;q=0.1" }
     });
-
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get("location");
       if (!location) throw new Error("The video host returned an invalid redirect.");
@@ -97,7 +105,6 @@ async function fetchVideo(urlString, destination) {
     }
     const length = Number(response.headers.get("content-length") || 0);
     if (length > MAX_BYTES) throw new Error("The source video exceeds the 500 MB limit.");
-
     if (!response.body) throw new Error("The video host returned an empty response.");
     const file = await fs.open(destination, "w");
     let total = 0;
@@ -111,47 +118,83 @@ async function fetchVideo(urlString, destination) {
       await file.close();
     }
     if (total === 0) throw new Error("The video URL returned an empty file.");
-    return { bytes: total, contentType };
+    return;
   }
   throw new Error("Could not follow the video URL redirects.");
 }
 
-function runFfmpeg(inputPath, outputPath, bitrate) {
+function runProcess(command, args, timeoutMs = 5 * 60 * 1000) {
   return new Promise((resolve, reject) => {
-    const args = [
-      "-hide_banner", "-loglevel", "error", "-y",
-      "-i", inputPath, "-vn",
-      "-map", "0:a:0", "-codec:a", "libmp3lame",
-      "-b:a", bitrate, "-ar", "44100",
-      "-f", "mp3", outputPath
-    ];
-    const child = spawn(FFMPEG_PATH, args, { stdio: ["ignore", "ignore", "pipe"] });
+    const child = spawn(command, args, { stdio: ["ignore", "ignore", "pipe"] });
     let stderr = "";
-    child.stderr.on("data", (chunk) => { stderr += chunk.toString(); if (stderr.length > 12000) stderr = stderr.slice(-12000); });
-    child.on("error", (error) => {
-      if (error.code === "ENOENT") reject(new Error("FFmpeg was not found. Install FFmpeg and make sure it is on your PATH, or set FFMPEG_PATH."));
-      else reject(error);
-    });
-    const timer = setTimeout(() => child.kill("SIGKILL"), 5 * 60 * 1000);
-    child.on("close", (code) => {
+    let settled = false;
+    const finish = (error) => {
+      if (settled) return;
+      settled = true;
       clearTimeout(timer);
-      if (code === 0) resolve();
-      else reject(new Error(stderr.trim() || "FFmpeg could not convert this video. It may contain no audio track or use an unsupported codec."));
+      error ? reject(error) : resolve();
+    };
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk.toString();
+      if (stderr.length > 12000) stderr = stderr.slice(-12000);
+    });
+    child.on("error", (error) => {
+      if (error.code === "ENOENT") {
+        const label = command === YTDLP_PATH ? "yt-dlp" : "FFmpeg";
+        finish(new Error(`${label} was not found on the server. Check the backend deployment setup.`));
+      } else finish(error);
+    });
+    const timer = setTimeout(() => {
+      child.kill("SIGKILL");
+      finish(new Error("The conversion took too long. Try a shorter video."));
+    }, timeoutMs);
+    child.on("close", (code) => {
+      if (code === 0) finish();
+      else finish(new Error(stderr.trim() || "The video could not be converted. It may be unavailable, protected, or have no audio track."));
     });
   });
 }
 
-app.get("/api/health", (_req, res) => res.json({ ok: true, service: "NerizpsYTMP3" }));
+function youtubeVideoId(url) {
+  const host = url.hostname.toLowerCase().replace(/^www\./, "");
+  const allowedHosts = new Set(["youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"]);
+  if (!allowedHosts.has(host)) return null;
+  if (url.username || url.password) throw new Error("YouTube links containing usernames or passwords are not accepted.");
+  if (host === "youtu.be") {
+    const id = url.pathname.split("/").filter(Boolean)[0];
+    return id && /^[\w-]{6,20}$/.test(id) ? id : null;
+  }
+  if (url.pathname === "/watch") {
+    const id = url.searchParams.get("v");
+    return id && /^[\w-]{6,20}$/.test(id) ? id : null;
+  }
+  const match = url.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{6,20})\/?$/);
+  return match ? match[1] : null;
+}
+
+async function downloadYouTube(id, outputPath, bitrate) {
+  const watchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
+  const args = [
+    "--no-playlist", "--no-warnings", "--no-progress", "--no-part",
+    "--max-filesize", `${MAX_BYTES}`, "--format", "bestaudio/best",
+    "--extract-audio", "--audio-format", "mp3", "--audio-quality", bitrate.toUpperCase(),
+    "--output", outputPath, "--", watchUrl
+  ];
+  await runProcess(YTDLP_PATH, args, 8 * 60 * 1000);
+}
+
+async function convertDirectFile(inputPath, outputPath, bitrate) {
+  const args = ["-hide_banner", "-loglevel", "error", "-y", "-i", inputPath, "-vn", "-map", "0:a:0", "-codec:a", "libmp3lame", "-b:a", bitrate, "-ar", "44100", "-f", "mp3", outputPath];
+  await runProcess(FFMPEG_PATH, args);
+}
+
+app.get("/api/health", (_req, res) => res.json({ ok: true, service: "NeriYTMP3" }));
 
 app.post("/api/convert", async (req, res) => {
   const { url, bitrate } = req.body || {};
   const allowedBitrates = new Set(["128k", "192k", "256k", "320k"]);
-  if (typeof url !== "string" || url.length > 2048) {
-    return res.status(400).json({ error: "Please provide a valid direct video URL." });
-  }
-  if (!allowedBitrates.has(bitrate)) {
-    return res.status(400).json({ error: "Choose a supported MP3 bitrate." });
-  }
+  if (typeof url !== "string" || url.length > 2048) return res.status(400).json({ error: "Please provide a valid video URL." });
+  if (!allowedBitrates.has(bitrate)) return res.status(400).json({ error: "Choose a supported MP3 bitrate." });
 
   let parsed;
   try {
@@ -162,18 +205,24 @@ app.post("/api/convert", async (req, res) => {
   }
 
   const id = randomUUID();
-  const tempDir = path.join(os.tmpdir(), `nerizps-${id}`);
+  const tempDir = path.join(os.tmpdir(), `neri-${id}`);
   const inputPath = path.join(tempDir, "source-video");
   const outputPath = path.join(tempDir, "audio.mp3");
   try {
+    const videoId = youtubeVideoId(parsed);
+    const isYoutubeHost = ["youtube.com", "m.youtube.com", "music.youtube.com", "www.youtube.com", "youtu.be", "www.youtu.be"].includes(parsed.hostname.toLowerCase());
+    if (isYoutubeHost && !videoId) throw new Error("Enter a valid YouTube video, Shorts, or youtu.be link. Playlists and channel links are not supported.");
     await fs.mkdir(tempDir, { recursive: true });
-    await fetchVideo(parsed.href, inputPath);
-    await runFfmpeg(inputPath, outputPath, bitrate);
+    if (videoId) await downloadYouTube(videoId, outputPath, bitrate);
+    else {
+      await fetchVideo(parsed.href, inputPath);
+      await convertDirectFile(inputPath, outputPath, bitrate);
+    }
     const stat = await fs.stat(outputPath);
-    if (!stat.size) throw new Error("FFmpeg produced an empty audio file.");
+    if (!stat.size) throw new Error("The converter produced an empty audio file.");
     res.setHeader("Content-Type", "audio/mpeg");
     res.setHeader("Content-Length", stat.size);
-    res.setHeader("Content-Disposition", 'attachment; filename="nerizps-audio.mp3"');
+    res.setHeader("Content-Disposition", 'attachment; filename="neri-audio.mp3"');
     res.sendFile(outputPath, async (error) => {
       await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});
       if (error && !res.headersSent) res.status(500).json({ error: "Could not send the converted MP3." });
@@ -185,6 +234,4 @@ app.post("/api/convert", async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`NerizpsYTMP3 running at http://localhost:${PORT}`);
-});
+app.listen(PORT, () => console.log(`NeriYTMP3 backend running on port ${PORT}`));
