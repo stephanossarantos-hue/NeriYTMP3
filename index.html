@@ -1,87 +1,18 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#090810">
-  <meta name="description" content="Nerizps — convert direct video file links into MP3 audio.">
-  <title>Nerizps — Video to MP3</title>
-  <link rel="stylesheet" href="/styles.css">
-  <script src="/app.js" defer></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f3ed">
+<meta name="description" content="Convert YouTube and direct video links into MP3 audio."><meta name="api-base" content="https://neriytmp3.onrender.com">
+<title>NeriYTMP3 — Make it audio</title>
+<link rel="stylesheet" href="./styles.css"><script src="./app.js" defer></script>
 </head>
 <body>
-<header class="site-header">
-  <div class="container nav">
-    <a class="brand" href="/" aria-label="Nerizps home">
-      <span class="logo">N</span><span class="brand-name">Nerizps<span>.</span></span>
-    </a>
-    <nav><a href="#how">How it works</a><a href="#faq">FAQ</a><span class="nav-tag">MP3 CONVERTER</span></nav>
-  </div>
-</header>
-
-<main class="container">
-  <section class="hero">
-    <div class="eyebrow"><span class="pulse"></span> FAST · SIMPLE · PRIVATE</div>
-    <h1>Video to MP3<br><span>made simple.</span></h1>
-    <p class="lead">Paste a direct video link, choose your audio quality, and convert it into an MP3. No account or app install required.</p>
-
-    <section class="converter" aria-label="Video URL to MP3 converter">
-      <label class="field-label" for="videoUrl">Paste your video URL</label>
-      <div class="input-row">
-        <div class="input-wrap"><span class="link-icon">↗</span><input id="videoUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com/video.mp4"></div>
-        <button class="primary" id="convertBtn" type="button">Convert to MP3 <span>→</span></button>
-      </div>
-      <div class="input-hint"><span>Direct video-file links: MP4, WebM, MOV and more</span><span>MP3 · Up to 320 kbps</span></div>
-      <div class="options">
-        <div class="format">Output format <b>MP3</b></div>
-        <label class="quality" for="quality">Audio quality
-          <select id="quality">
-            <option value="128k">128 kbps · Smaller</option>
-            <option value="192k">192 kbps · Balanced</option>
-            <option value="256k">256 kbps · High</option>
-            <option value="320k" selected>320 kbps · Best</option>
-          </select>
-        </label>
-      </div>
-      <p class="notice"><span>ⓘ</span> This version converts direct video-file URLs, not YouTube pages or protected streams. Only convert media you own or have permission to use.</p>
-
-      <div class="status" id="status" hidden>
-        <div class="status-head"><span id="statusText">Preparing…</span><span id="percent">0%</span></div>
-        <div class="track"><div class="bar" id="bar"></div></div>
-        <p id="statusNote">Please keep this tab open while the conversion runs.</p>
-      </div>
-      <div class="error" id="error" role="alert" hidden></div>
-      <div class="result" id="result" hidden>
-        <div class="result-title">Your MP3 is ready.</div>
-        <p id="resultInfo">Conversion complete.</p>
-        <a class="download" id="download" href="#">Download MP3 ↓</a>
-      </div>
-    </section>
-
-    <div class="benefits">
-      <article><span>◈</span><b>Private processing</b><p>Your video is processed by your own server, not a public conversion service.</p></article>
-      <article><span>♫</span><b>Choose your bitrate</b><p>Pick 128, 192, 256 or 320 kbps for your preferred balance.</p></article>
-      <article><span>⌁</span><b>Responsive design</b><p>A clean converter experience on desktop, tablet and mobile.</p></article>
-    </div>
-  </section>
-
-  <section class="content-section" id="how">
-    <h2>How it works</h2><p class="section-lead">Three simple steps to get your audio file.</p>
-    <div class="steps">
-      <article><i>01</i><h3>Paste a direct video link</h3><p>Use a direct URL to a video file that is publicly accessible.</p></article>
-      <article><i>02</i><h3>Choose audio quality</h3><p>Select the MP3 bitrate that works best for your needs.</p></article>
-      <article><i>03</i><h3>Convert and download</h3><p>FFmpeg extracts the audio and prepares your MP3 download.</p></article>
-    </div>
-  </section>
-
-  <section class="content-section faq" id="faq">
-    <h2>Frequently asked questions</h2>
-    <details><summary>Can I paste any website or YouTube URL?</summary><p>No. This project accepts direct video-file URLs, not webpage links or platform streaming URLs. Platform integrations require their own authorized APIs and terms-compliant implementation.</p></details>
-    <details><summary>Why might a link fail?</summary><p>The URL may require a login, point to a webpage rather than a video file, or be blocked by the source. Try a direct link from a source that permits downloading.</p></details>
-    <details><summary>Do I need Java?</summary><p>No. You need Node.js 20 or newer to run the backend, plus FFmpeg installed on the server. Java is not required.</p></details>
-    <details><summary>Does this website upload files?</summary><p>This URL-based version downloads the direct video to the Node.js server temporarily, converts it, sends the MP3 back, and deletes its temporary files.</p></details>
-  </section>
-</main>
-<footer><div class="container footer-inner"><b>Nerizps.</b><span>© 2026 Nerizps · Use only content you have permission to convert.</span></div></footer>
-</body>
-</html>
+<header class="topbar"><a class="brand" href="./"><span class="brand-mark">n</span><span>Neri<span class="brand-accent">YTMP3</span></span></a><nav><a href="#how">How it works</a><a href="#help">Get help</a><a class="nav-cta" href="#converter">Convert <b>↗</b></a></nav></header>
+<main>
+<section class="hero page-shell"><div class="hero-copy"><div class="eyebrow"><i></i> YOUR VIDEO. YOUR AUDIO.</div><h1>Good sound<br>starts <span>here.</span></h1><p>Turn a YouTube or direct video link into an MP3 in a few clicks. Simple controls, clear progress, and help when you need it.</p><div class="steps-mini"><span><b>01</b> Paste a link</span><span><b>02</b> Choose quality</span><span><b>03</b> Save audio</span></div></div><div class="hero-art" aria-hidden="true"><div class="glow"></div><div class="disc"><div class="disc-label"><span>NERI</span><strong>♫</strong></div></div><div class="art-line one"></div><div class="art-line two"></div></div></section>
+<section class="converter page-shell" id="converter"><div class="card-head"><div><div class="eyebrow dark">THE CONVERTER</div><h2>Make it an MP3</h2></div><span class="format">♫ MP3</span></div><form id="convertForm" novalidate><label for="videoUrl">Video link</label><div class="input-row"><div class="url-box"><span>↗</span><input id="videoUrl" type="url" inputmode="url" placeholder="Paste a YouTube or direct video link" required><button id="pasteBtn" type="button">Paste</button></div><button id="convertBtn" class="convert-btn" type="submit"><span id="buttonLabel">Convert to MP3</span><b>→</b></button></div><div class="meta"><span>Supports YouTube links and direct video files</span><span>Only convert content you own or may use.</span></div><div class="settings"><label for="quality">Audio quality<select id="quality"><option value="128k">128 kbps · Smaller</option><option value="192k">192 kbps · Balanced</option><option value="256k">256 kbps · High</option><option value="320k" selected>320 kbps · Best</option></select></label><div class="private"><span>◈</span><small>Temporary processing<br><b>Files are removed after conversion</b></small></div></div></form><div id="status" class="status" aria-live="polite" hidden><div><span class="spinner"></span><b id="statusText">Getting ready…</b><strong id="percent">0%</strong></div><div class="track"><i id="bar"></i></div><p id="statusNote">Keep this tab open.</p></div><div id="error" class="error" role="alert" hidden></div><div id="result" class="result" hidden><span class="check">✓</span><div><strong>Your MP3 is ready.</strong><p id="resultInfo"></p></div><a id="download" href="#">Download MP3 <b>↓</b></a></div><div id="assistInline" class="assist-inline" hidden><span>Want help fixing this?</span><a id="chatgptLink" href="https://chatgpt.com/" target="_blank" rel="noopener">Ask ChatGPT ↗</a><a id="claudeLink" href="https://claude.ai/new" target="_blank" rel="noopener">Ask Claude ↗</a></div></section>
+<section class="features page-shell"><article><span>⌁</span><p><b>Clear feedback</b><br>No mystery errors.</p></article><article><span>♫</span><p><b>Your choice of quality</b><br>128 to 320 kbps.</p></article><article><span>↗</span><p><b>Mobile friendly</b><br>Works on every screen.</p></article></section>
+<section class="how page-shell" id="how"><div><div class="eyebrow dark">THREE STEPS</div><h2>Audio, without the fuss.</h2><p>Here’s all it takes.</p></div><div class="step-grid"><article><b>01</b><h3>Drop in a link</h3><p>Paste a YouTube URL or public direct video link.</p></article><article><b>02</b><h3>Pick quality</h3><p>Choose the MP3 bitrate you prefer.</p></article><article><b>03</b><h3>Download</h3><p>Save the MP3 when your conversion is complete.</p></article></div></section>
+<section class="help page-shell" id="help"><div class="help-copy"><div class="eyebrow">HERE IF YOU NEED US</div><h2>Got stuck?<br><span>Get a hand.</span></h2><p>Try a quick fix or take the error to an AI assistant.</p></div><div class="help-content"><div class="fixes"><h3>Quick fixes</h3><details><summary>YouTube link not working</summary><p>Use a public individual video URL. Private, age-restricted, live, and unavailable videos may not work.</p></details><details><summary>Link is not a video</summary><p>Use a YouTube video link or a direct public link to a video file—not a login or embedded webpage.</p></details><details><summary>Server unavailable</summary><p>The GitHub Pages interface needs the separate Node.js backend to be running with yt-dlp and FFmpeg.</p></details></div><div class="ai-grid"><a id="helpChatgpt" class="ai-card" href="https://chatgpt.com/" target="_blank" rel="noopener"><i>✳</i><span><small>AI ASSISTANT</small><strong>Ask ChatGPT</strong><em>Get error help ↗</em></span></a><a id="helpClaude" class="ai-card" href="https://claude.ai/new" target="_blank" rel="noopener"><i>✳</i><span><small>AI ASSISTANT</small><strong>Ask Claude</strong><em>Get error help ↗</em></span></a></div></div></section>
+</main><footer><a class="brand" href="./"><span class="brand-mark">n</span><b>NeriYTMP3</b></a><span>Use only content you’re authorized to convert.</span><a href="#help">Need help ↑</a></footer>
+</body></html>

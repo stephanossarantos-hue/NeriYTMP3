@@ -1,90 +1,10 @@
-const $ = (selector) => document.querySelector(selector);
-const urlInput = $("#videoUrl");
-const convertBtn = $("#convertBtn");
-const statusBox = $("#status");
-const statusText = $("#statusText");
-const percent = $("#percent");
-const bar = $("#bar");
-const statusNote = $("#statusNote");
-const errorBox = $("#error");
-const resultBox = $("#result");
-const downloadLink = $("#download");
-const resultInfo = $("#resultInfo");
-
-function setProgress(value, label) {
-  const safe = Math.max(0, Math.min(100, Math.round(value)));
-  bar.style.width = `${safe}%`;
-  percent.textContent = `${safe}%`;
-  if (label) statusText.textContent = label;
-}
-
-function showError(message) {
-  errorBox.textContent = message;
-  errorBox.hidden = false;
-}
-
-convertBtn.addEventListener("click", async () => {
-  errorBox.hidden = true;
-  resultBox.hidden = true;
-
-  let parsed;
-  try {
-    parsed = new URL(urlInput.value.trim());
-    if (!["http:", "https:"].includes(parsed.protocol)) throw new Error();
-  } catch {
-    showError("Enter a valid http:// or https:// direct video-file URL.");
-    urlInput.focus();
-    return;
-  }
-
-  convertBtn.disabled = true;
-  statusBox.hidden = false;
-  setProgress(5, "Contacting Nerizps server…");
-  statusNote.textContent = "The server is fetching your direct video link.";
-  try {
-    setProgress(15, "Downloading source video…");
-    const response = await fetch("/api/convert", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: parsed.href, bitrate: $("#quality").value })
-    });
-
-    if (!response.ok) {
-      let message = "Conversion failed. Please try another direct video link.";
-      try {
-        const payload = await response.json();
-        if (payload.error) message = payload.error;
-      } catch {}
-      throw new Error(message);
-    }
-
-    setProgress(88, "Preparing your MP3…");
-    const blob = await response.blob();
-    if (!blob.size) throw new Error("The server returned an empty MP3 file.");
-
-    const objectUrl = URL.createObjectURL(blob);
-    const disposition = response.headers.get("Content-Disposition") || "";
-    const match = disposition.match(/filename="?([^";]+)"?/i);
-    const filename = match ? match[1] : "nerizps-audio.mp3";
-    downloadLink.href = objectUrl;
-    downloadLink.download = filename;
-    resultInfo.textContent = `MP3 · ${(blob.size / 1048576).toFixed(2)} MB · ${$("#quality").value}`;
-    setProgress(100, "Conversion complete");
-    statusNote.textContent = "Your audio is ready to save.";
-    resultBox.hidden = false;
-    downloadLink.addEventListener("click", () => {
-      setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
-    }, { once: true });
-  } catch (error) {
-    setProgress(0, "Could not convert this link");
-    statusNote.textContent = "No audio file was created.";
-    showError(error.message || "Unexpected server error.");
-  } finally {
-    convertBtn.disabled = false;
-  }
-});
-
-urlInput.addEventListener("keydown", (event) => {
-  if (event.key === "Enter") convertBtn.click();
-});
-urlInput.addEventListener("input", () => { errorBox.hidden = true; });
+const $=s=>document.querySelector(s);
+const form=$("#convertForm"),input=$("#videoUrl"),button=$("#convertBtn"),status=$("#status"),error=$("#error"),result=$("#result"),assist=$("#assistInline");
+const API=(document.querySelector('meta[name="api-base"]')?.content||"").replace(/\/$/,"");
+let objectUrl;
+function progress(n,label){$("#bar").style.width=Math.max(0,Math.min(100,n))+"%";$("#percent").textContent=Math.max(0,Math.min(100,n))+"%";if(label)$("#statusText").textContent=label}
+function withPrompt(url,message){const u=new URL(url);u.searchParams.set("q",`Help me troubleshoot this video-to-MP3 error. Only content I own or am authorized to use: ${message}`);return u.href}
+function showError(message){error.textContent=message;error.hidden=false;assist.hidden=false;$("#chatgptLink").href=withPrompt("https://chatgpt.com/",message);$("#claudeLink").href=withPrompt("https://claude.ai/new",message);$("#helpChatgpt").href=$("#chatgptLink").href;$("#helpClaude").href=$("#claudeLink").href}
+$("#pasteBtn").onclick=async()=>{try{input.value=await navigator.clipboard.readText();input.focus()}catch{input.focus();showError("Clipboard access is unavailable. Paste the link into the field manually.")}};
+form.addEventListener("submit",async event=>{event.preventDefault();error.hidden=true;assist.hidden=true;result.hidden=true;status.hidden=true;if(objectUrl)URL.revokeObjectURL(objectUrl);let url;try{url=new URL(input.value.trim());if(!["http:","https:"].includes(url.protocol))throw new Error()}catch{showError("Enter a valid YouTube link or direct HTTP/HTTPS video URL.");input.focus();return}button.disabled=true;$("#buttonLabel").textContent="Preparing…";status.hidden=false;progress(8,"Connecting to converter…");try{progress(22,"Preparing the audio…");const response=await fetch(API+"/api/convert",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:url.href,bitrate:$("#quality").value})});if(!response.ok){let message=`Conversion failed (HTTP ${response.status}).`;try{const body=await response.json();if(body.error)message=body.error}catch{}throw new Error(message)}progress(82,"Preparing your MP3…");const blob=await response.blob();if(!blob.size)throw new Error("The server returned an empty MP3 file.");objectUrl=URL.createObjectURL(blob);$("#download").href=objectUrl;$("#download").download="neri-audio.mp3";$("#resultInfo").textContent=`MP3 · ${(blob.size/1048576).toFixed(2)} MB · ${$("#quality").value}`;progress(100,"Conversion complete");$("#statusNote").textContent="Your MP3 is ready to save.";result.hidden=false}catch(e){progress(0,"Could not convert this link");$("#statusNote").textContent="Try the help options below.";showError(e instanceof TypeError?`Could not reach the conversion server. Make sure the backend (${API||"API"}) is deployed and running.`:(e.message||"Unexpected server error."))}finally{button.disabled=false;$("#buttonLabel").textContent="Convert to MP3"}});
+input.addEventListener("input",()=>{error.hidden=true;assist.hidden=true});input.addEventListener("keydown",e=>{if(e.key==="Enter")form.requestSubmit()});
